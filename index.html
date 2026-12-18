@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مسابقة الواحة المباشرة</title>
+<meta name="claude:search" content="لعبة مسابقات عربية مباشرة: شاشة للمقدّم تعرض السؤال والنتائج، وكل لاعب يدخل من جواله باسمه ويختار إجابته. أسئلة متوسطة وصعبة في المعلومات العامة والدين والرياضيات والفيزياء والإنجليزية، مع جمل كرتوني ومؤقت ونقاط سرعة ولوحة صدارة ومنصة تتويج. تشبه ألعاب المسابقات الجماعية مثل كاهوت.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6ead2,#17221c);--card:light-dark(#fffaf0,#223128);--ink:light-dark(#2b2118,#f4ead6);--mut:light-dark(#7a6a55,#b3a78f);--line:light-dark(#e8d6b0,#34483b);--soft:light-dark(#fbf1dc,#1b2820);--g:#2f7d4f;--gd:#1f5c39;--sky:#1e9bb0;--acc:#f08a24;--ok:#2e9e5b;--bad:#d64541}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Tajawal,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3,.disp{font-family:"Baloo Bhaijaan 2",Tajawal,sans-serif;line-height:1.1;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{background:var(--g);color:#fff;padding:10px 22px;font-weight:700;font-family:"Baloo Bhaijaan 2",sans-serif;font-size:20px;box-shadow:0 4px 0 var(--gd)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gd)}
+.btn.alt{background:var(--card);color:var(--ink);box-shadow:0 4px 0 var(--line);border:2px solid var(--line)}
+.btn.orange{background:var(--acc);box-shadow:0 4px 0 #b9600f}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--g);color:#fff;padding:10px clamp(14px,3vw,32px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:clamp(24px,2.8vw,38px);font-weight:800}
+header .sub{opacity:.85;font-size:14px}
+header .tools{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+header .tools button{background:rgba(255,255,255,.16);color:#fff;padding:6px 14px;font-weight:700}
+.conn{font-size:14px;padding:4px 12px;border-radius:999px;background:rgba(0,0,0,.2)}
+.conn i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#f2b705;margin-inline-end:6px}
+.conn.on i{background:#7be495}
+.logo{width:42px;height:42px;flex:none}
+</style>
+<header>
+  <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#f08a24"/><path d="M24 40V20" stroke="#6b4423" stroke-width="3"/><path d="M24 20c-6-6-13-5-16-2 5-1 10 0 16 2zm0 0c6-6 13-5 16-2-5-1-10 0-16 2zm0 0c-3-7-9-9-13-8 4 2 9 4 13 8zm0 0c3-7 9-9 13-8-4 2-9 4-13 8z" fill="#2f7d4f"/></svg>
+  <div><h1>مسابقة الواحة</h1><div class="sub" id="roleSub">النسخة المباشرة</div></div>
+  <div class="tools">
+    <span class="conn" id="conn"><i></i><span>جارٍ الاتصال...</span></span>
+    <button data-a="snd" id="sndBtn" hidden>الصوت: يعمل</button>
+    <button data-a="fs" id="fsBtn" hidden>ملء الشاشة</button>
+    <button data-a="end" id="endBtn" hidden>إنهاء المسابقة</button>
+  </div>
+</header>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,24vw,380px);gap:clamp(12px,2vw,24px);max-width:1600px;margin:auto;padding:clamp(10px,2vw,24px);position:relative;z-index:1}
+body.player .wrap,body.lobby .wrap{grid-template-columns:minmax(0,1fr)}
+body.player #scores,body.lobby #scores{display:none}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:clamp(14px,2.2vw,30px)}
+.dunes{position:fixed;inset:auto 0 0 0;height:20vh;z-index:0;pointer-events:none;opacity:.5}
+</style>
+<svg class="dunes" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120 Q200 60 420 110 T820 95 T1200 100 V200H0z" fill="#e7c98f"/><path d="M0 160 Q260 110 520 150 T1000 140 T1200 150 V200H0z" fill="#d9b06a"/></svg>
+
+<style>
+.masc{display:flex;align-items:flex-end;gap:12px}
+.masc svg{width:clamp(100px,10vw,160px);height:auto;flex:none;transform-origin:50% 100%}
+.masc .bub{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:10px 16px;font-family:"Baloo Bhaijaan 2";font-size:clamp(18px,1.6vw,26px);font-weight:700;margin-bottom:36px}
+.masc.happy svg{animation:hop .5s 3}.masc.sad svg{animation:sway .9s 1}.masc.idle svg{animation:breathe 3s infinite}
+@keyframes hop{50%{transform:translateY(-18px) rotate(-4deg)}}@keyframes sway{30%{transform:rotate(6deg)}70%{transform:rotate(-4deg)}}@keyframes breathe{50%{transform:scaleY(1.03)}}
+/* lobby */
+.lob{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(16px,3vw,40px);align-items:start}
+@media(max-width:900px){.lob{grid-template-columns:minmax(0,1fr)}}
+.join{background:var(--g);color:#fff;border-radius:24px;padding:clamp(16px,2.4vw,30px);text-align:center}
+.join h2{font-size:clamp(28px,3vw,44px)}
+.qr{background:#fff;border-radius:18px;padding:14px;display:inline-block;margin:16px auto 10px}
+.qr img,.qr canvas{display:block;width:clamp(180px,18vw,280px)!important;height:auto!important}
+.link{direction:ltr;font-size:15px;word-break:break-all;background:rgba(0,0,0,.2);border-radius:12px;padding:8px 12px;margin:8px 0}
+.join .btn{background:#fff;color:var(--g);box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.note{font-size:14px;opacity:.9;margin-top:12px;text-align:start}
+.pc{font-family:"Baloo Bhaijaan 2";font-size:clamp(26px,2.6vw,40px);font-weight:800;display:flex;align-items:baseline;gap:10px}
+.pc b{color:var(--acc);font-size:1.5em}
+.plist{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px;max-height:34vh;overflow:auto}
+.pl{padding:6px 14px;border-radius:999px;color:#fff;font-weight:700;font-size:17px;animation:popin .4s}
+.pl.off{opacity:.45}
+@keyframes popin{from{transform:scale(.4);opacity:0}}
+.sec{margin-top:16px}.sec h3{font-size:22px;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 16px;border-radius:999px;font-weight:700;border:3px solid var(--cc);background:transparent;color:var(--ink)}
+.chip.on{background:var(--cc);color:#fff}
+.opts{display:flex;flex-wrap:wrap;gap:16px}
+.opts label{display:flex;flex-direction:column;gap:6px;font-weight:700}
+.opts select{border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card);min-height:44px;font-size:17px}
+.go{margin-top:20px;font-size:26px;padding:12px 38px}
+</style>
+
+<style>
+/* host question */
+.qtop{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.badge{color:#fff;padding:6px 16px;border-radius:999px;font-weight:700;font-size:18px}
+.qn{font-family:"Baloo Bhaijaan 2";font-size:clamp(18px,1.6vw,26px);font-weight:700;color:var(--mut)}
+.cnt{font-family:"Baloo Bhaijaan 2";font-size:clamp(20px,1.8vw,28px);font-weight:800;background:var(--soft);border-radius:14px;padding:4px 14px}
+.timer{margin-inline-start:auto;position:relative;width:clamp(70px,6vw,100px);aspect-ratio:1}
+.timer svg{width:100%;height:100%;transform:rotate(-90deg)}
+.timer b{position:absolute;inset:0;display:grid;place-items:center;font-family:"Baloo Bhaijaan 2";font-size:clamp(26px,2.4vw,40px)}
+.timer.low b{color:var(--bad)}
+.qtext{font-family:"Baloo Bhaijaan 2";font-size:clamp(28px,3.2vw,54px);font-weight:800;margin:20px 0 6px;line-height:1.25}
+.en{direction:ltr;text-align:center;font-family:"Baloo Bhaijaan 2",sans-serif;font-size:clamp(28px,3.2vw,54px);font-weight:700;color:var(--sky);background:light-dark(#e9f6f8,#16303a);border-radius:18px;padding:8px 16px;margin:10px 0}
+.ans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.op{display:flex;align-items:center;gap:14px;padding:14px 18px;background:var(--oc);color:#fff;border-radius:20px;font-size:clamp(20px,2.2vw,34px);font-weight:700;min-height:clamp(64px,7vw,100px);position:relative;overflow:hidden;transition:opacity .3s,transform .3s}
+.op .L{flex:none;width:clamp(40px,3.4vw,54px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.25);font-family:"Baloo Bhaijaan 2"}
+.op .t{unicode-bidi:plaintext;flex:1}
+.op .n{font-family:"Baloo Bhaijaan 2";font-size:.9em;background:rgba(0,0,0,.2);border-radius:10px;padding:0 10px}
+.op.dim{opacity:.3}.op.win{transform:scale(1.03);box-shadow:0 0 0 5px var(--ink)}
+.qfoot{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:20px}
+.qfoot .masc{margin-inline-end:auto}
+/* scoreboard */
+#scores h2{font-size:28px;margin-bottom:4px}
+#scores .prog{color:var(--mut);font-size:15px;margin-bottom:12px}
+.row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;margin-bottom:6px;background:var(--soft)}
+.row .rk{font-family:"Baloo Bhaijaan 2";font-size:20px;font-weight:800;color:var(--mut);text-align:center}
+.row:nth-child(-n+3) .rk{color:var(--acc)}
+.row .nm{font-weight:700;font-size:clamp(16px,1.3vw,20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .sc{font-family:"Baloo Bhaijaan 2";font-size:clamp(22px,1.9vw,30px);font-weight:800}
+.row .g{color:var(--ok);font-size:14px;font-weight:700;margin-inline-start:6px}
+.more{color:var(--mut);font-size:14px;margin-top:8px}
+.crown{width:22px;height:16px;vertical-align:middle}
+/* podium */
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:clamp(10px,2vw,24px);margin:24px 0 10px}
+.pod{display:flex;flex-direction:column;align-items:center;gap:8px;width:clamp(100px,14vw,200px)}
+.pod .nm{font-family:"Baloo Bhaijaan 2";font-size:clamp(20px,2vw,30px);font-weight:800;text-align:center}
+.pod .blk{width:100%;border-radius:18px 18px 0 0;color:#fff;display:flex;flex-direction:column;align-items:center;padding-top:12px;font-family:"Baloo Bhaijaan 2";animation:rise .9s ease-out both;transform-origin:bottom}
+.pod .blk b{font-size:clamp(36px,4vw,60px);line-height:1}
+@keyframes rise{from{transform:scaleY(0)}}
+.conf{position:fixed;top:-20px;width:10px;height:16px;z-index:9;animation:fall linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.center{text-align:center}
+.endbtns{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:20px}
+</style>
+
+<style>
+/* player (phone) */
+.pv{max-width:560px;margin:auto;text-align:center}
+.pv h2{font-size:clamp(28px,7vw,40px);color:var(--g)}
+.pv p{color:var(--mut)}
+.pv input{width:100%;border:3px solid var(--line);border-radius:16px;padding:12px 16px;font-size:22px;background:var(--card);text-align:center;margin:14px 0;min-height:56px}
+.pv .btn{width:100%;font-size:24px;padding:14px}
+.pv .masc{justify-content:center;margin:10px 0}
+.me{display:inline-flex;gap:8px;align-items:center;background:var(--soft);border-radius:999px;padding:6px 16px;font-weight:700}
+.pq{font-family:"Baloo Bhaijaan 2";font-size:clamp(20px,5.4vw,28px);font-weight:700;margin:12px 0 4px}
+.pen{direction:ltr;font-family:"Baloo Bhaijaan 2";font-size:clamp(22px,6vw,30px);color:var(--sky)}
+.pbar{height:10px;border-radius:10px;background:var(--line);overflow:hidden;margin:10px 0}
+.pbar i{display:block;height:100%;background:var(--acc);transition:width .25s linear}
+.pans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.pa{background:var(--oc);color:#fff;border-radius:20px;min-height:clamp(110px,22vh,170px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px;font-weight:700;font-size:clamp(16px,4.4vw,22px);box-shadow:0 5px 0 rgba(0,0,0,.2)}
+.pa b{font-family:"Baloo Bhaijaan 2";font-size:clamp(34px,10vw,48px);line-height:1}
+.pa span{unicode-bidi:plaintext}
+.pa.sel{box-shadow:0 0 0 5px var(--ink)}
+.pa.dim{opacity:.3}
+.big{font-family:"Baloo Bhaijaan 2";font-size:clamp(40px,12vw,64px);font-weight:800;line-height:1.1}
+.big.ok{color:var(--ok)}.big.bad{color:var(--bad)}
+.stat{display:flex;justify-content:center;gap:12px;margin-top:14px}
+.stat div{background:var(--soft);border-radius:16px;padding:10px 18px}
+.stat b{display:block;font-family:"Baloo Bhaijaan 2";font-size:30px}
+.warn{background:light-dark(#fff1de,#2c2a1c);border:2px solid var(--acc);border-radius:16px;padding:12px 16px;margin-top:14px;text-align:start;font-size:15px}
+</style>
+
+<main class="wrap">
+  <section id="stage" class="panel" aria-live="polite"><p>جارٍ التحميل...</p></section>
+  <aside id="scores" class="panel"></aside>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pickOne=a=>a[Math.random()*a.length|0];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const LET=['أ','ب','ج','د'],OC=['#e2463f','#1e88c9','#d99a0b','#2f9e57'];
+const PCOL=['#2f7d4f','#1e9bb0','#f08a24','#c0392b','#8e5bb5','#c79a10','#d6578f','#3d5a80','#6b4423','#17876f'];
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const CATS={
+gen:{n:'معلومات عامة',c:'#1e9bb0',q:[
+['ما أصغر دولة في العالم مساحةً؟',['الفاتيكان','موناكو','سان مارينو','مالطا']],
+['ما عاصمة أستراليا؟',['كانبرا','سيدني','ملبورن','بيرث']],
+['ما عاصمة كندا؟',['أوتاوا','تورونتو','مونتريال','فانكوفر']],
+['كم عدد عظام جسم الإنسان البالغ؟',['206','186','250','300']],
+['ما العنصر الكيميائي الذي رمزه Au؟',['الذهب','الفضة','الألمنيوم','النحاس']],
+['ما أكبر دولة عربية مساحةً؟',['الجزائر','السعودية','السودان','ليبيا']],
+['ما أطول سلسلة جبال على اليابسة في العالم؟',['جبال الأنديز','جبال الهيمالايا','جبال الروكي','جبال الألب']],
+['في أي عام أُعلن توحيد المملكة العربية السعودية باسمها الحالي؟',['1932','1902','1945','1953']],
+['كم عدد الدول الأعضاء في مجلس التعاون الخليجي؟',['6','5','7','8']],
+['ما أكبر جزيرة في العالم؟',['غرينلاند','مدغشقر','بورنيو','أيسلندا']],
+['ما الكوكب الأشد حرارةً في المجموعة الشمسية؟',['الزهرة','عطارد','المريخ','المشتري']],
+['ما اللغة الأكثر تحدثًا كلغة أم في العالم؟',['الصينية الماندرينية','الإنجليزية','الإسبانية','الهندية']],
+['من مكتشف البنسلين؟',['ألكسندر فليمنغ','لويس باستور','إسحاق نيوتن','ماري كوري']],
+['أين تقع أعمق نقطة معروفة في المحيطات؟',['خندق ماريانا','مثلث برمودا','خليج المكسيك','البحر الميت']],
+['كم عدد المناطق الإدارية في المملكة العربية السعودية؟',['13','10','12','15']],
+['ما عاصمة تركيا؟',['أنقرة','إسطنبول','إزمير','بورصة']],
+['ما أكبر عضو في جسم الإنسان؟',['الجلد','الكبد','الرئتان','الأمعاء']],
+['ما أسرع طائر في العالم عند الانقضاض؟',['الصقر الشاهين','النسر الذهبي','النعامة','الحمام الزاجل']],
+['في أي محيط تقع جزر المالديف؟',['المحيط الهندي','المحيط الهادئ','المحيط الأطلسي','المحيط المتجمد الجنوبي']],
+['ما العملة الرسمية لليابان؟',['الين','اليوان','الوون','الروبية']],
+['ما الدولة التي تُلقَّب ببلاد الشمس المشرقة؟',['اليابان','الصين','كوريا الجنوبية','تايلاند']]]},
+rel:{n:'أسئلة دينية',c:'#2f7d4f',q:[
+['ما السورة التي لا تبدأ بالبسملة؟',['التوبة','الأنفال','الفاتحة','يس']],
+['ما السورة التي تكررت فيها البسملة مرتين؟',['النمل','الفاتحة','البقرة','مريم']],
+['كم عدد أجزاء القرآن الكريم؟',['30','60','114','40']],
+['ما السورة الوحيدة المسمّاة باسم امرأة؟',['مريم','آل عمران','هود','يوسف']],
+['من الصحابي الوحيد الذي ذُكر اسمه صريحًا في القرآن؟',['زيد بن حارثة','أبو بكر الصديق','بلال بن رباح','عمر بن الخطاب']],
+['في أي سنة هجرية كانت غزوة بدر الكبرى؟',['2 هـ','3 هـ','5 هـ','8 هـ']],
+['من أول شهيدة في الإسلام؟',['سمية بنت خياط','خديجة بنت خويلد','نسيبة بنت كعب','أسماء بنت أبي بكر']],
+['أي نبي أنزل الله عليه الزبور؟',['داود','موسى','عيسى','سليمان']],
+['كم عدد الأنبياء والرسل المذكورين بأسمائهم في القرآن؟',['25','20','30','33']],
+['أي سورة تعدل ثلث القرآن؟',['الإخلاص','الفاتحة','الكوثر','الملك']],
+['ما أطول آية في القرآن الكريم؟',['آية الدَّين','آية الكرسي','آية النور','آية المواريث']],
+['ما أعظم آية في القرآن الكريم؟',['آية الكرسي','آية الدَّين','آخر آية في البقرة','أول آية في الفاتحة']],
+['أي خليفة نسخ المصاحف وأرسلها إلى الأمصار؟',['عثمان بن عفان','أبو بكر الصديق','عمر بن الخطاب','علي بن أبي طالب']],
+['في أي سنة هجرية كان فتح مكة؟',['8 هـ','6 هـ','10 هـ','2 هـ']],
+['ما الصلاة التي ليس فيها ركوع ولا سجود؟',['صلاة الجنازة','صلاة الكسوف','صلاة الاستسقاء','صلاة العيد']],
+['من الصحابي الملقب بـ«سيف الله المسلول»؟',['خالد بن الوليد','حمزة بن عبدالمطلب','سعد بن أبي وقاص','الزبير بن العوام']],
+['من الصحابي الملقب بـ«أمين هذه الأمة»؟',['أبو عبيدة بن الجراح','عبدالرحمن بن عوف','طلحة بن عبيدالله','معاذ بن جبل']],
+['كم سنة تقريبًا دعا النبي ﷺ في مكة قبل الهجرة؟',['13 سنة','10 سنوات','23 سنة','8 سنوات']],
+['أي نبي سخّر الله له الريح والجن؟',['سليمان','داود','موسى','يوسف']],
+['من النبي الذي أُلقي في النار فكانت بردًا وسلامًا عليه؟',['إبراهيم','موسى','يونس','إسماعيل']],
+['ما اسم الغار الذي اختبأ فيه النبي ﷺ وأبو بكر أثناء الهجرة؟',['غار ثور','غار حراء','غار أحد','غار الكهف']]]},
+math:{n:'رياضيات',c:'#f08a24',q:[
+['كم يساوي 15% من 80؟',['12','15','10','8']],
+['كم ناتج العملية؟',['156','144','169','146'],'12 × 13 = ?'],
+['كم ناتج العملية؟',['17','12','13','36'],'2³ + 3² = ?'],
+['كم ناتج العملية؟',['12','14','11','72'],'√144 = ?'],
+['كم ناتج العملية؟ (انتبه لترتيب العمليات)',['8','2','6','16'],'(8 + 4) ÷ 3 × 2 = ?'],
+['ما العدد التالي في النمط؟',['13','11','12','16'],'1, 1, 2, 3, 5, 8, ?'],
+['ما العدد التالي في النمط؟',['42','40','36','44'],'2, 6, 12, 20, 30, ?'],
+['كم مجموع زوايا المثلث الداخلية؟',['180°','90°','360°','270°']],
+['سيارة سرعتها 60 كم/ساعة، كم كيلومترًا تقطع في ساعتين ونصف؟',['150','120','130','160']],
+['إذا كان ثمن 3 أقلام 12 ريالًا، فكم ثمن 7 أقلام؟',['28','21','24','35']],
+['كم تساوي ثلاثة أرباع العدد 200؟',['150','75','125','175']],
+['ما أصغر عدد أولي؟',['2','1','3','0']],
+['كم عددًا أوليًا يوجد بين 1 و 20؟',['8','7','9','10']],
+['كم ناتج العملية؟',['0.2','2','0.02','0.9'],'0.5 × 0.4 = ?'],
+['ما محيط مربع طول ضلعه 9 سم؟',['36 سم','81 سم','18 سم','27 سم']],
+['أوجد قيمة x:',['8','22','7','9'],'x + 7 = 15'],
+['أوجد قيمة x:',['9','24','30','8'],'3x = 27'],
+['ما متوسط الأعداد التالية؟',['8','24','12','6'],'4, 8, 12'],
+['كم ثانية في الساعة الواحدة؟',['3600','600','360','6000']],
+['كم ناتج العملية؟',['700','7000','170','600'],'25 × 4 × 7 = ?'],
+['كم ناتج العملية؟',['3/4','2/6','1/6','2/4'],'1/2 + 1/4 = ?']]},
+phy:{n:'فيزياء مبسطة',c:'#8e5bb5',q:[
+['كم تبلغ سرعة الضوء في الفراغ تقريبًا؟',['300,000 كم/ث','300 كم/ث','30,000 كم/ث','3,000,000 كم/ث']],
+['من صاحب قوانين الحركة الثلاثة الشهيرة؟',['إسحاق نيوتن','ألبرت أينشتاين','غاليليو غاليلي','أرخميدس']],
+['ما وحدة قياس الطاقة؟',['الجول','النيوتن','الواط','الباسكال']],
+['ما وحدة قياس القدرة الكهربائية؟',['الواط','الأمبير','الأوم','الفولت']],
+['ما وحدة قياس المقاومة الكهربائية؟',['الأوم','الواط','الجول','الهيرتز']],
+['ما السبب الرئيسي لظاهرة المد والجزر؟',['جاذبية القمر','الرياح القوية','الزلازل','حرارة الشمس']],
+['لماذا تبدو السماء زرقاء نهارًا؟',['لتشتت الضوء الأزرق في الغلاف الجوي','لانعكاس لون البحر','لأن الهواء لونه أزرق','لأن ضوء الشمس أزرق']],
+['أُسقطت ريشة ومطرقة معًا في فراغ تام، أيهما يصل أولًا؟',['يصلان معًا','المطرقة','الريشة','لا يسقطان أبدًا']],
+['متى يحدث انكسار الضوء؟',['عند انتقاله بين وسطين مختلفين','عند انعكاسه عن مرآة','عند انطفائه','فقط في الفراغ']],
+['ما الجسيم سالب الشحنة في الذرة؟',['الإلكترون','البروتون','النيوترون','النواة']],
+['ما الجسيم المتعادل (عديم الشحنة) في الذرة؟',['النيوترون','البروتون','الإلكترون','الفوتون']],
+['أي عدسة تُستخدم كمكبّرة؟',['العدسة المحدبة','العدسة المقعرة','العدسة المستوية','العدسة الملونة']],
+['من صاحب النظرية النسبية؟',['ألبرت أينشتاين','إسحاق نيوتن','نيكولا تسلا','مايكل فاراداي']],
+['في أي وسط ينتقل الصوت أسرع؟',['الحديد','الماء','الهواء','الفراغ']],
+['ماذا يحدث لضغط الهواء كلما ارتفعنا عن سطح الأرض؟',['يقل','يزيد','لا يتغير','يتضاعف']],
+['ما وحدة قياس الضغط؟',['الباسكال','الجول','النيوتن','الكلفن']],
+['ما نوع الطاقة التي يمتلكها جسم متحرك؟',['طاقة حركية','طاقة وضع','طاقة نووية','طاقة كيميائية']],
+['ما حالة المادة الموجودة في الشمس والبرق؟',['البلازما','الصلبة','السائلة','الغازية فقط']],
+['أي لون يمتص أكبر قدر من حرارة الشمس؟',['الأسود','الأبيض','الأصفر','الفضي']],
+['حسب قانون أوم، الجهد الكهربائي يساوي:',['التيار × المقاومة','التيار × الزمن','المقاومة ÷ التيار','القدرة × الزمن']],
+['من العالِم المسلم الذي يُعدّ رائد علم البصريات؟',['ابن الهيثم','ابن سينا','الخوارزمي','الرازي']]]},
+eng:{n:'اللغة الإنجليزية',c:'#c0392b',q:[
+['اختر الكلمة المناسبة للفراغ:',['were','am','will be','be'],'If I ___ rich, I would travel.'],
+['ما الماضي من هذا الفعل؟',['bought','buyed','brought','boughten'],'buy'],
+['ما جمع هذه الكلمة؟',['mice','mouses','meese','mices'],'mouse'],
+['ما عكس هذه الكلمة؟',['modern','old','huge','quiet'],'ancient'],
+['اختر الكلمة المناسبة للفراغ:',['since','for','from','at'],'She has lived here ___ 2010.'],
+['ما معنى هذه الكلمة؟',['مكتبة','مكتب','مستشفى','ملعب'],'Library'],
+['أي كلمة لها نفس معنى هذه الكلمة؟',['huge','tiny','narrow','short'],'big'],
+['اختر الإجابة الصحيحة للفراغ:',['to seeing','to see','see','for seeing'],"I'm looking forward ___ you."],
+['أي هذه الكلمات صفة (adjective)؟',['beautiful','quickly','happiness','run']],
+['ما صيغة المقارنة من هذه الكلمة؟',['better','gooder','best','more good'],'good'],
+['ما صيغة التفضيل من هذه الكلمة؟',['worst','baddest','worse','most bad'],'bad'],
+['ما معنى هذه الكلمة؟',['الخميس','الثلاثاء','الأربعاء','الجمعة'],'Thursday'],
+['اختر الكلمة المناسبة للفراغ:',['are','is','be','was'],'There ___ many books on the table.'],
+['أي كتابة صحيحة لكلمة «جميل»؟',['beautiful','beautifull','beutiful','beautyful']],
+['اختر الإجابة الصحيحة للفراغ:',['was watching','watches','is watching','watch'],'He ___ TV when I called him.'],
+['اختر الكلمة المناسبة للفراغ:',['nor','or','and','but'],'Neither Ali ___ Omar came.'],
+['ما التصريف الثالث (past participle) لهذا الفعل؟',['written','wrote','writed','writing'],'write'],
+['ما عكس هذه الكلمة؟',['stingy','kind','rich','brave'],'generous'],
+['ما معنى هذه الكلمة؟',['معرفة','سكين','ركبة','مفتاح'],'Knowledge'],
+['اختر الكلمة المناسبة للفراغ:',['an','a','the','some'],'She is ___ honest girl.'],
+['اختر الكلمة المناسبة للفراغ:',['much','many','few','a few'],'How ___ water do you drink?']]}
+};
+
+
+function camel(mood){
+  const mouth=mood==='sad'?'M171 56 Q178 50 185 56':'M170 51 Q178 59 186 51';
+  return `<svg viewBox="0 0 210 190" aria-hidden="true"><ellipse cx="100" cy="182" rx="70" ry="6" fill="rgba(0,0,0,.12)"/><g fill="#b97d3c"><rect x="52" y="120" width="13" height="60" rx="6"/><rect x="72" y="122" width="13" height="58" rx="6"/><rect x="118" y="122" width="13" height="58" rx="6"/><rect x="136" y="120" width="13" height="60" rx="6"/></g><ellipse cx="100" cy="112" rx="58" ry="32" fill="#dca35a"/><ellipse cx="92" cy="82" rx="30" ry="27" fill="#dca35a"/><path d="M70 92 Q92 70 116 92" fill="#c0392b" opacity=".9"/><path d="M72 96 Q92 80 114 96" stroke="#f6d365" stroke-width="4" fill="none"/><path d="M138 112 Q152 80 158 50 L176 54 Q168 92 156 120 Z" fill="#dca35a"/><ellipse cx="172" cy="46" rx="24" ry="17" fill="#e6b06a"/><ellipse cx="158" cy="30" rx="5" ry="8" fill="#b97d3c" transform="rotate(-20 158 30)"/><circle cx="176" cy="39" r="7" fill="#fff"/><circle cx="178" cy="40" r="4" fill="#2b2118"/><circle cx="179.5" cy="38.5" r="1.4" fill="#fff"/>${mood==='sad'?'<path d="M168 30 L182 33" stroke="#2b2118" stroke-width="2.5" stroke-linecap="round"/>':''}<circle cx="163" cy="50" r="5" fill="#f08a8a" opacity=".55"/><path d="${mouth}" stroke="#2b2118" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M42 112 Q30 122 34 140" stroke="#b97d3c" stroke-width="6" fill="none" stroke-linecap="round"/></svg>`;
+}
+const mascot=(mood,msg)=>`<div class="masc ${mood}">${camel(mood)}${msg?`<div class="bub">${esc(msg)}</div>`:''}</div>`;
+const crown='<svg class="crown" viewBox="0 0 22 16"><path d="M1 14 L3 3 L8 8 L11 1 L14 8 L19 3 L21 14Z" fill="#f2b705" stroke="#b98900"/></svg>';
+let ac=null,sound=true;
+function tone(f,d,type,when){if(!sound)return;try{ac=ac||new AudioContext();const t=ac.currentTime+(when||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const sWin=()=>{tone(523,.15);tone(659,.15,'sine',.12);tone(784,.35,'sine',.24)};
+const sLose=()=>{tone(300,.25,'triangle');tone(200,.45,'triangle',.2)};
+const sTick=()=>tone(880,.07,'square');
+const sJoin=()=>tone(700,.1,'sine');
+function confetti(){const cols=['#2f7d4f','#f08a24','#1e9bb0','#c0392b','#f2b705','#8e5bb5'];for(let i=0;i<90;i++){const d=document.createElement('i');d.className='conf';d.style.left=Math.random()*100+'vw';d.style.background=pickOne(cols);d.style.animationDuration=2.5+Math.random()*2.5+'s';d.style.animationDelay=Math.random()*1.2+'s';d.style.borderRadius=Math.random()<.5?'50%':'2px';document.body.appendChild(d);setTimeout(()=>d.remove(),6500)}}
+function setConn(on,txt){const c=$('#conn');c.classList.toggle('on',on);c.lastElementChild.textContent=txt}
+
+const qs=new URLSearchParams(location.search);
+const JOIN=(qs.get('join')||'').replace(/[^a-z0-9]/gi,'').toUpperCase().slice(0,8);
+const ROLE=(JOIN||location.hash==='#play')?'p':'h';
+const BASE=location.href.split('#')[0].split('?')[0];
+const PFX='oasis-quiz-v1-';
+const NOLIB=typeof Peer==='undefined';
+const isFile=location.protocol==='file:';
+
+/* ===================== HOST ===================== */
+const mkCode=()=>Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random()*31|0]).join('');
+let H=Object.assign({ph:'lobby',cats:Object.keys(CATS),count:15,time:20,deck:[],n:0,seq:0,cur:null,pl:{},ans:{},t0:0,gain:{},code:mkCode()},store.get('oasis-host')||{});
+const conns=new Map();let htm=null,lastTick=0,peer=null,ready=false;
+const save=()=>store.set('oasis-host',H);
+const online=()=>new Set(conns.values());
+const plist=()=>Object.entries(H.pl).map(([id,p])=>({id,...p}));
+const ranked=()=>plist().sort((a,b)=>b.s-a.s||a.n.localeCompare(b.n,'ar'));
+const tot=()=>Math.min(H.count,H.deck.length||H.count);
+const colorOf=id=>{let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;return PCOL[h%PCOL.length]};
+const joinURL=()=>BASE+'?join='+H.code;
+
+function hRender(){
+  document.body.className=H.ph==='lobby'?'lobby':'';
+  $('#endBtn').hidden=!(H.ph==='q'||H.ph==='r');
+  $('#sndBtn').hidden=$('#fsBtn').hidden=false;
+  $('#sndBtn').textContent='الصوت: '+(sound?'يعمل':'مغلق');
+  $('#roleSub').textContent='شاشة المقدّم';
+  $('#stage').innerHTML=H.ph==='lobby'?hLobby():H.ph==='end'?hEnd():hQ();
+  if(H.ph==='lobby')drawQR();else hScores();
+  save();
+}
+function hLobby(){
+  const ps=ranked(),on=online(),n=ps.filter(p=>on.has(p.id)).length;
+  const warn=NOLIB?'تعذّر تحميل مكتبة الاتصال. تأكدي من اتصال الإنترنت ثم حدّثي الصفحة.':isFile?'الملف مفتوح من جهازك، والجوالات ما تقدر تفتح هذا الرابط. ارفعي الملف على موقع استضافة وافتحيه من هناك.':'';
+  return `<div class="lob"><div class="join"><h2>ادخلوا من جوالاتكم</h2><div>امسحوا الرمز واكتبوا أسماءكم</div>
+  <div class="qr" id="qr"></div><div class="disp" style="font-size:clamp(30px,3.4vw,52px);letter-spacing:.1em;direction:ltr">${esc(H.code)}</div>
+  <div class="link">${esc(joinURL())}</div><button class="btn" data-a="copy">نسخ رابط اللاعبين</button>
+  ${warn?`<div class="note" style="background:rgba(0,0,0,.25);border-radius:12px;padding:8px 12px">${esc(warn)}</div>`:'<div class="note">لا يحتاج اللاعبون أي تسجيل. يُفضَّل أن تكون الجوالات واللابتوب على نفس شبكة الواي فاي.</div>'}
+  <button class="btn" style="margin-top:10px;font-size:15px;min-height:36px;padding:4px 14px" data-a="newcode">رمز جديد</button></div>
+  <div><div class="pc">اللاعبون المتصلون <b>${n}</b></div>
+  <div class="plist">${ps.length?ps.map(p=>`<span class="pl ${on.has(p.id)?'':'off'}" style="background:${colorOf(p.id)}">${esc(p.n)}</span>`).join(''):'<span style="color:var(--mut)">بانتظار أول لاعب...</span>'}</div>
+  <div class="sec"><h3>المواضيع</h3><div class="chips">${Object.entries(CATS).map(([k,c])=>`<button class="chip ${H.cats.includes(k)?'on':''}" style="--cc:${c.c}" data-a="cat" data-v="${k}">${c.n}</button>`).join('')}</div></div>
+  <div class="sec"><h3>الإعدادات</h3><div class="opts">
+  <label>عدد الأسئلة<select id="count">${[10,15,20,30,50].map(v=>`<option ${v==H.count?'selected':''} value="${v}">${v}</option>`).join('')}</select></label>
+  <label>وقت كل سؤال<select id="time">${[[10,'10 ثوانٍ'],[15,'15 ثانية'],[20,'20 ثانية'],[30,'30 ثانية'],[45,'45 ثانية']].map(([v,l])=>`<option ${v==H.time?'selected':''} value="${v}">${l}</option>`).join('')}</select></label></div></div>
+  ${ps.length>n?'<button class="btn alt" style="margin-top:14px" data-a="clearp">حذف اللاعبين غير المتصلين</button>':''}
+  <div><button class="btn orange go" data-a="start" ${n&&H.cats.length?'':'disabled'}>ابدأ المسابقة</button></div>
+  <div style="margin-top:14px">${mascot('idle','أنا جمّول! بانتظار المتسابقين')}</div></div></div>`;
+}
+function drawQR(){const el=$('#qr');if(!el)return;if(window.QRCode){try{new QRCode(el,{text:joinURL(),width:280,height:280,correctLevel:QRCode.CorrectLevel.M})}catch(e){}}else el.textContent='استخدموا الرابط أدناه'}
+function curQ(){const c=H.cur;return c?CATS[c.cat].q[c.i]:null}
+function hQ(){
+  const c=H.cur,q=curQ(),cat=CATS[c.cat],rev=H.ph==='r';
+  const on=online().size,na=Object.keys(H.ans).length;
+  const dist=[0,0,0,0];Object.values(H.ans).forEach(a=>{if(a.k>=0&&a.k<4)dist[a.k]++});
+  const cj=c.o.indexOf(0),pct=na?Math.round(dist[cj]/na*100):0,R=40,C=2*Math.PI*R;
+  let msg='فكّروا بسرعة!',mood='idle';
+  if(rev){if(!na){msg='ما أحد جاوب!';mood='sad'}else if(pct>=50){msg=`${pct}% أجابوا صح!`;mood='happy'}else{msg=`${pct}% فقط أجابوا صح`;mood='sad'}}
+  return `<div class="qtop"><span class="badge" style="background:${cat.c}">${cat.n}</span><span class="qn">السؤال ${H.n+1} من ${tot()}</span><span class="cnt" id="cnt">أجاب ${na} من ${on}</span>
+  <div class="timer" id="timer"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" fill="none" stroke="var(--line)" stroke-width="10"/><circle id="tc" cx="50" cy="50" r="${R}" fill="none" stroke="${cat.c}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${rev?C:0}"/></svg><b id="tn">${rev?'—':H.time}</b></div></div>
+  <div class="qtext">${esc(q[0])}</div>${q[2]?`<div class="en">${esc(q[2])}</div>`:''}
+  <div class="ans">${c.o.map((k,j)=>`<div class="op ${rev?(k===0?'win':'dim'):''}" style="--oc:${OC[j]}"><span class="L">${LET[j]}</span><span class="t">${esc(q[1][k])}</span>${rev?`<span class="n">${dist[j]}</span>`:''}</div>`).join('')}</div>
+  <div class="qfoot">${mascot(mood,msg)}${rev?`<button class="btn orange" data-a="next">${H.n+1>=tot()?'النتيجة النهائية':'السؤال التالي'}</button>`:'<button class="btn alt" data-a="reveal">إظهار الإجابة الآن</button>'}</div>`;
+}
+function hScores(){
+  const r=ranked(),show=r.slice(0,12);
+  $('#scores').innerHTML=`<h2>لوحة الصدارة</h2><div class="prog">${r.length} لاعب${H.ph==='end'?' · انتهت المسابقة':''}</div>
+  ${show.map((p,i)=>`<div class="row"><span class="rk">${i+1}</span><span class="nm">${i===0&&p.s>0?crown+' ':''}${esc(p.n)}</span><span class="sc">${p.s}${H.ph==='r'&&H.gain[p.id]?`<span class="g">+${H.gain[p.id]}</span>`:''}</span></div>`).join('')}
+  ${r.length>show.length?`<div class="more">و${r.length-show.length} لاعبين آخرين، وكل لاعب يرى ترتيبه في جواله</div>`:''}`;
+}
+function hEnd(){
+  const r=ranked(),order=[r[1],r[0],r[2]].filter(Boolean),HH={0:'clamp(170px,26vh,280px)',1:'clamp(120px,19vh,210px)',2:'clamp(90px,14vh,160px)'};
+  setTimeout(confetti,50);
+  return `<div class="center"><h2 style="font-size:clamp(32px,4vw,58px);color:var(--g)">${r.length?'مبروك للفائزين!':'انتهت المسابقة'}</h2>
+  <div class="podium">${order.map(p=>{const i=r.indexOf(p);return `<div class="pod"><div class="nm">${i===0?crown+' ':''}${esc(p.n)}</div><div class="blk" style="height:${HH[i]};background:${['#d4a017','#8a97a6','#b06a3b'][i]}"><b>${i+1}</b><span>${p.s} نقطة</span></div></div>`}).join('')}</div>
+  <div style="display:flex;justify-content:center">${mascot('happy','شكرًا لكل المتسابقين!')}</div>
+  <div class="endbtns"><button class="btn orange" data-a="again">مسابقة جديدة بنفس اللاعبين</button><button class="btn alt" data-a="lobby">العودة لشاشة الانضمام</button></div></div>`;
+}
+function buildDeck(){
+  const per={};H.cats.forEach(k=>per[k]=shuffle(CATS[k].q.map((_,i)=>i)));
+  const deck=[];let more=true;
+  while(more&&deck.length<H.count){more=false;for(const k of shuffle(H.cats)){if(per[k].length){deck.push([k,per[k].pop()]);more=true;if(deck.length>=H.count)break}}}
+  return deck;
+}
+function hStart(){for(const id in H.pl){H.pl[id].s=0;H.pl[id].k=0}H.deck=buildDeck();H.n=0;hAsk()}
+function hAsk(){const [cat,i]=H.deck[H.n];H.seq++;H.cur={cat,i,o:shuffle([0,1,2,3])};H.ans={};H.gain={};H.t0=Date.now();H.ph='q';hRender();hEmit();runTimer()}
+function runTimer(){
+  clearInterval(htm);lastTick=0;
+  htm=setInterval(()=>{
+    const left=Math.max(0,H.time-(Date.now()-H.t0)/1000),s=Math.ceil(left),b=$('#tn'),c=$('#tc'),w=$('#timer');
+    if(b){b.textContent=s;c.style.strokeDashoffset=2*Math.PI*40*(1-left/H.time);w.classList.toggle('low',s<=5)}
+    if(s<=3&&s>0&&s!==lastTick){lastTick=s;sTick()}
+    if(left<=0)hReveal();
+  },200);
+}
+function hReveal(){
+  if(H.ph!=='q')return;clearInterval(htm);
+  const cj=H.cur.o.indexOf(0);let anyOk=false;
+  for(const [id,a] of Object.entries(H.ans)){const p=H.pl[id];if(!p)continue;if(a.k===cj){const fr=Math.max(0,1-(a.t-H.t0)/(H.time*1000)),g=100+Math.round(50*fr);p.s+=g;p.k=(p.k||0)+1;H.gain[id]=g;anyOk=true}}
+  H.ph='r';hRender();hEmit();anyOk?sWin():sLose();
+}
+function hNext(){if(H.n+1>=tot()){H.ph='end';hRender();hEmit();sWin();return}H.n++;hAsk()}
+function hState(){
+  const base={t:'st',ph:H.ph,seq:H.seq};
+  if(H.ph==='q'||H.ph==='r'){const q=curQ(),cat=CATS[H.cur.cat];Object.assign(base,{n:H.n+1,tot:tot(),cat:cat.n,cc:cat.c,q:q[0],en:q[2]||'',o:H.cur.o.map(k=>q[1][k]),tl:H.time,rem:Math.max(0,H.time-(Date.now()-H.t0)/1000)});if(H.ph==='r')base.corr=H.cur.o.indexOf(0)}
+  return base;
+}
+function hEmit(only){
+  const base=hState(),r=ranked(),rk={};r.forEach((p,i)=>rk[p.id]=i+1);base.np=r.length;
+  for(const [c,id] of conns){if(only&&c!==only)continue;const p=H.pl[id]||{s:0};try{c.open&&c.send({...base,me:{s:p.s,g:H.gain[id]||0,rk:rk[id]||0,a:H.ans[id]?H.ans[id].k:null,n:p.n}})}catch(e){}}
+}
+function hRefresh(){
+  if(H.ph==='lobby')hRender();
+  else{hScores();const c=$('#cnt');if(c)c.textContent=`أجاب ${Object.keys(H.ans).length} من ${online().size}`}
+  save();
+}
+function hData(c,d){
+  if(!d||typeof d!=='object')return;
+  if(d.t==='hello'&&typeof d.id==='string'){
+    const id=d.id.slice(0,16),nm=String(d.n||'').trim().slice(0,20)||'لاعب';
+    conns.set(c,id);
+    if(!H.pl[id]){H.pl[id]={n:nm,s:0,k:0};sJoin()}else H.pl[id].n=nm;
+    hEmit(c);hRefresh();
+  }else if(d.t==='ans'){
+    const id=conns.get(c),k=d.k;
+    if(!id||H.ph!=='q'||d.q!==H.seq||H.ans[id]||!Number.isInteger(k)||k<0||k>3)return;
+    H.ans[id]={k,t:Date.now()};hEmit(c);hRefresh();
+    const on=online();if(on.size&&[...on].every(x=>H.ans[x]))hReveal();
+  }
+}
+function hPeer(){
+  if(NOLIB){setConn(false,'لا يوجد اتصال');return}
+  try{peer&&peer.destroy()}catch(e){}
+  ready=false;setConn(false,'جارٍ التجهيز...');
+  peer=new Peer(PFX+H.code,window.PEER_OPTS);
+  peer.on('open',()=>{ready=true;setConn(true,'جاهز لاستقبال اللاعبين')});
+  peer.on('connection',c=>{c.on('data',d=>hData(c,d));const drop=()=>{if(conns.delete(c))hRefresh()};c.on('close',drop);c.on('error',drop)});
+  peer.on('disconnected',()=>{setConn(false,'إعادة الاتصال...');setTimeout(()=>{try{peer.reconnect()}catch(e){hPeer()}},1500)});
+  peer.on('error',e=>{
+    if(e.type==='unavailable-id'){setConn(false,'جارٍ حجز الرمز...');setTimeout(hPeer,4000)}
+    else if(['network','server-error','socket-error','socket-closed'].includes(e.type)){setConn(false,'انقطع الإنترنت، إعادة المحاولة...');setTimeout(hPeer,5000)}
+  });
+}
+
+/* ===================== PLAYER ===================== */
+let P={id:store.get('oasis-id')||Math.random().toString(36).slice(2,10),n:store.get('oasis-name')||'',joined:!!store.get('oasis-joined-'+JOIN),st:null,my:{},sc:{},deadline:0,err:''};
+store.set('oasis-id',P.id);
+let ptm=null,pconn=null,ppeer=null,busy=false;
+function pRender(){
+  document.body.className='player';
+  $('#roleSub').textContent='شاشة اللاعب';
+  const st=$('#stage');
+  if(!JOIN){st.innerHTML=`<div class="pv"><h2>انضم للمسابقة</h2>${mascot('idle','اكتب رمز المسابقة')}<form id="cf"><input id="code" maxlength="8" placeholder="الرمز" style="direction:ltr;letter-spacing:.15em;text-transform:uppercase" required><button class="btn orange" type="submit">متابعة</button></form></div>`;return}
+  if(NOLIB){st.innerHTML=`<div class="pv">${mascot('sad','تعذّر الاتصال')}<div class="warn">ما قدرنا نحمّل الصفحة كاملة. تأكد من الإنترنت ثم حدّث الصفحة.</div></div>`;return}
+  if(!P.joined){st.innerHTML=`<div class="pv"><h2>أهلًا بك في المسابقة!</h2>${mascot('idle','اكتب اسمك وانضم')}<form id="jf"><input id="nm" maxlength="20" placeholder="اسمك" value="${esc(P.n)}" autocomplete="nickname" required><button class="btn orange" type="submit">انضمام</button></form>${P.err?`<div class="warn">${esc(P.err)}</div>`:''}</div>`;return}
+  const s=P.st,me=`<div class="me" id="me">${esc(P.n)} · ${P.sc.s??0} نقطة</div>`;
+  if(!s){st.innerHTML=`<div class="pv">${me}<h2 style="margin-top:14px">جارٍ الاتصال بالشاشة...</h2>${mascot('idle','لحظات...')}${P.err?`<div class="warn">${esc(P.err)}</div>`:''}</div>`;return}
+  if(s.ph==='lobby'){st.innerHTML=`<div class="pv">${me}<h2 style="margin-top:14px">تم تسجيلك!</h2>${mascot('idle','انتظر بدء المسابقة على الشاشة')}<button class="btn alt" data-a="rename" style="margin-top:12px">تغيير الاسم</button></div>`;return}
+  const rk=P.sc.rk||0;
+  if(s.ph==='end'){st.innerHTML=`<div class="pv">${me}<div class="big ${rk&&rk<=3?'ok':''}" style="margin-top:16px">${rk?`مركزك ${rk}`:'انتهت المسابقة'}</div><p>من أصل ${s.np||0} لاعب</p>${mascot(rk&&rk<=3?'happy':'idle',rk===1?'أنت البطل!':'شكرًا لمشاركتك!')}</div>`;if(rk&&rk<=3&&P.cf!==s.seq){P.cf=s.seq;confetti()}return}
+  const mine=P.my[s.seq];
+  if(s.ph==='q'){
+    st.innerHTML=`<div class="pv">${me}<div style="margin-top:8px;color:${s.cc};font-weight:700">${esc(s.cat)} · السؤال ${s.n} من ${s.tot}</div><div class="pq">${esc(s.q)}</div>${s.en?`<div class="pen">${esc(s.en)}</div>`:''}<div class="pbar"><i id="pb"></i></div>
+    ${mine!=null?`<div class="big" style="font-size:32px;margin-top:20px">تم إرسال إجابتك</div>${mascot('idle','انتظر النتيجة على الشاشة')}`:`<div class="pans">${s.o.map((t,j)=>`<button class="pa" style="--oc:${OC[j]}" data-a="pick" data-v="${j}"><b>${LET[j]}</b><span>${esc(t)}</span></button>`).join('')}</div>`}</div>`;
+    pTimer();return;
+  }
+  if(s.ph==='r'){
+    const ok=mine===s.corr,g=P.sc.g||0;
+    st.innerHTML=`<div class="pv">${me}<div class="big ${mine==null?'':ok?'ok':'bad'}" style="margin-top:14px">${mine==null?'لم تجب':ok?'إجابة صحيحة!':'إجابة خاطئة'}</div>
+    ${ok&&g?`<div class="big ok" style="font-size:40px">+${g}</div>`:''}<p>الإجابة الصحيحة: <b>${LET[s.corr]||''} — ${esc(s.o[s.corr])}</b></p>
+    <div class="stat"><div>نقاطك<b>${P.sc.s??0}</b></div><div>ترتيبك<b>${rk||'—'}</b></div><div>اللاعبون<b>${s.np||0}</b></div></div>${mascot(ok?'happy':'sad','')}</div>`;
+    if(P.snd!==s.seq){P.snd=s.seq;ok?sWin():mine!=null&&sLose()}
+  }
+}
+function pTimer(){clearInterval(ptm);ptm=setInterval(()=>{const b=$('#pb');if(!b||!P.st||P.st.ph!=='q'){clearInterval(ptm);return}b.style.width=(Math.max(0,(P.deadline-Date.now())/1000)/P.st.tl*100)+'%'},200)}
+const psend=d=>{try{pconn&&pconn.open&&pconn.send(d)}catch(e){}};
+function pJoin(name){P.n=name.trim().slice(0,20);if(!P.n)return;store.set('oasis-name',P.n);P.joined=true;store.set('oasis-joined-'+JOIN,true);psend({t:'hello',id:P.id,n:P.n});pRender()}
+function pPick(j){const s=P.st;if(!s||s.ph!=='q'||P.my[s.seq]!=null||Date.now()>P.deadline+500)return;P.my[s.seq]=j;tone(600,.08);psend({t:'ans',q:s.seq,k:j});pRender()}
+function pOnData(d){
+  if(!d||d.t!=='st')return;
+  const prev=P.st,me=d.me&&typeof d.me==='object'?d.me:{};
+  const changed=!prev||prev.ph!==d.ph||prev.seq!==d.seq;
+  P.st={ph:String(d.ph),seq:d.seq,n:d.n,tot:d.tot,cat:String(d.cat||''),cc:/^#[0-9a-f]{6}$/i.test(d.cc)?d.cc:'#2f7d4f',q:String(d.q||''),en:String(d.en||''),o:Array.isArray(d.o)?d.o.slice(0,4).map(String):[],tl:+d.tl||20,corr:+d.corr,np:+d.np||0};
+  if(d.ph==='q')P.deadline=Date.now()+(+d.rem||0)*1000;
+  if(Number.isInteger(me.a))P.my[d.seq]=me.a;
+  const nsc={s:+me.s||0,g:+me.g||0,rk:+me.rk||0},scCh=nsc.s!==P.sc.s||nsc.rk!==P.sc.rk;
+  P.sc=nsc;P.err='';
+  if(changed||(scCh&&d.ph!=='q'))pRender();else{const m=$('#me');if(m)m.textContent=`${P.n} · ${nsc.s} نقطة`}
+}
+function pConnect(){
+  if(busy||NOLIB||!JOIN)return;busy=true;
+  try{ppeer&&ppeer.destroy()}catch(e){}
+  setConn(false,'جارٍ الاتصال...');
+  ppeer=new Peer(window.PEER_OPTS);
+  const retry=(ms)=>{busy=false;setTimeout(pConnect,ms)};
+  ppeer.on('open',()=>{
+    pconn=ppeer.connect(PFX+JOIN,{reliable:true});
+    pconn.on('open',()=>{busy=false;setConn(true,'متصل');P.err='';if(P.joined)psend({t:'hello',id:P.id,n:P.n});pRender()});
+    pconn.on('data',pOnData);
+    pconn.on('close',()=>{setConn(false,'انقطع الاتصال، إعادة المحاولة...');retry(2000)});
+  });
+  ppeer.on('error',e=>{
+    if(e.type==='peer-unavailable'){P.err='ما لقينا المسابقة. تأكد من الرمز، وإن شاشة المقدّم مفتوحة. نعيد المحاولة تلقائيًا...';setConn(false,'المسابقة غير متاحة');pRender();retry(4000)}
+    else{setConn(false,'مشكلة في الاتصال، إعادة المحاولة...');retry(4000)}
+  });
+}
+
+/* ===================== events & boot ===================== */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v;
+  if(a==='snd'){sound=!sound;hRender()}
+  else if(a==='fs'){const d=document;try{(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen())?.catch?.(()=>{})}catch(x){}}
+  else if(a==='copy'){navigator.clipboard?.writeText(joinURL()).then(()=>{b.textContent='تم النسخ!'}).catch(()=>{b.textContent='انسخي الرابط يدويًا'})}
+  else if(a==='newcode'){H.code=mkCode();conns.clear();hPeer();hRender()}
+  else if(a==='cat'){H.cats=H.cats.includes(v)?H.cats.filter(c=>c!==v):Object.keys(CATS).filter(c=>c===v||H.cats.includes(c));hRender()}
+  else if(a==='clearp'){const on=online();for(const id in H.pl)if(!on.has(id))delete H.pl[id];hRender()}
+  else if(a==='start'){tone(500,.05);hStart()}
+  else if(a==='reveal')hReveal();
+  else if(a==='next')hNext();
+  else if(a==='end'){clearInterval(htm);H.ph='end';hRender();hEmit()}
+  else if(a==='again')hStart();
+  else if(a==='lobby'){H.ph='lobby';hRender();hEmit()}
+  else if(a==='pick')pPick(+v);
+  else if(a==='rename'){P.joined=false;pRender()}
+});
+document.addEventListener('submit',e=>{e.preventDefault();
+  if(e.target.id==='jf'){tone(600,.06);pJoin($('#nm').value)}
+  if(e.target.id==='cf'){const c=$('#code').value.replace(/[^a-z0-9]/gi,'').toUpperCase();if(c)location.href=BASE+'?join='+c}
+});
+document.addEventListener('change',e=>{if(e.target.id==='count')H.count=+e.target.value;if(e.target.id==='time')H.time=+e.target.value;save()});
+document.addEventListener('keydown',e=>{if(ROLE!=='h'||/INPUT|SELECT/.test(e.target.tagName))return;if(e.key===' '||e.key==='Enter'){if(H.ph==='r'){e.preventDefault();hNext()}else if(H.ph==='q'){e.preventDefault();hReveal()}}});
+
+if(ROLE==='h'){
+  if(H.ph==='q')H.ph='r';
+  hRender();hPeer();
+  setInterval(()=>{if(ready)hEmit()},3000);
+}else{
+  pRender();pConnect();
+}
+}
+</script>
+</body>
+</html>
